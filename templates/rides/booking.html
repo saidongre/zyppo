@@ -1,0 +1,90 @@
+{% extends 'maps/base_map.html' %}
+
+{% block title %}Book a Ride — Zyppo{% endblock %}
+
+{% block map_sidebar %}
+<aside class="booking-sidebar">
+    <div class="sidebar-inner">
+        <h3 class="fw-bold text-dark mb-1">⚡ Zyppo Ride</h3>
+        <p class="text-muted small mb-4">Set your locations on the map to calculate the fare.</p>
+
+        <!-- Selection Mode Toggle -->
+        <div class="btn-group w-100 mb-4" role="group" aria-label="Location selection mode">
+            <input type="radio" class="btn-check" name="locationMode" id="modePickup" value="pickup" checked>
+            <label class="btn btn-outline-success py-2 fw-semibold" for="modePickup">📍 Set Pickup</label>
+            <input type="radio" class="btn-check" name="locationMode" id="modeDrop" value="drop">
+            <label class="btn btn-outline-danger py-2 fw-semibold" for="modeDrop">🏁 Set Destination</label>
+        </div>
+
+        <form id="bookingForm" method="post" action="{% url 'rides:book' %}">
+            {% csrf_token %}
+
+            <!-- Pickup Location Info -->
+            <div class="mb-3">
+                <label class="form-label fw-bold text-dark small mb-1">Pickup Point</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-success-subtle border-end-0">🟢</span>
+                    <input type="text" id="pickupAddress" name="pickup_address"
+                           class="form-control bg-white" placeholder="Click map to choose..." readonly required>
+                </div>
+                <input type="hidden" id="pickupLat" name="pickup_lat">
+                <input type="hidden" id="pickupLng" name="pickup_lng">
+            </div>
+
+            <!-- Destination Location Info -->
+            <div class="mb-4">
+                <label class="form-label fw-bold text-dark small mb-1">Destination Point</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-danger-subtle border-end-0">🔴</span>
+                    <input type="text" id="dropAddress" name="drop_address"
+                           class="form-control bg-white" placeholder="Click map to choose..." readonly required>
+                </div>
+                <input type="hidden" id="dropLat" name="drop_lat">
+                <input type="hidden" id="dropLng" name="drop_lng">
+            </div>
+
+            <!-- Fare & Distance Estimates -->
+            <div class="card border-0 bg-light rounded-3 p-3 mb-4">
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted small">Route Distance</span>
+                    <strong class="text-dark" id="distanceDisplay">— km</strong>
+                </div>
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="text-muted small">Estimated Cost</span>
+                    <h5 class="fw-bold text-success mb-0" id="fareDisplay">₹ —</h5>
+                </div>
+            </div>
+
+            <!-- Drivers Status Info -->
+            <div class="d-flex align-items-center mb-4">
+                <span class="badge bg-success py-2 px-3 rounded-pill" id="driverCount">0 drivers online</span>
+            </div>
+
+            <!-- Submission Button -->
+            <div class="d-grid gap-2">
+                <button type="submit" class="btn btn-warning py-3 fw-bold text-dark rounded-3" id="bookBtn" disabled>
+                    ⚡ Confirm Ride Booking
+                </button>
+                <button type="button" class="btn btn-outline-secondary py-2 btn-sm rounded-3" id="clearLocations">
+                    Clear Markers
+                </button>
+            </div>
+        </form>
+    </div>
+</aside>
+{% endblock %}
+
+{% block map_js %}
+<script>
+    // Configuration details parsed cleanly to Javascript maps script
+    window.BOOKING_MAP_CONFIG = {
+        defaultLat: {{ default_lat }},
+        defaultLng: {{ default_lng }},
+        driversApiUrl: "{% url 'rides:api_drivers' %}",
+        baseFare: {{ base_fare }},
+        perKmRate: {{ per_km_rate }},
+        csrfToken: "{{ csrf_token }}",
+    };
+</script>
+<script src="/static/js/booking-map.js"></script>
+{% endblock %}

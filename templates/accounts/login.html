@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+
+{% block title %}Log In — Zyppo{% endblock %}
+
+{% block extra_css %}
+<style>
+    .auth-card {
+        border: none;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+        background: #ffffff;
+    }
+    .form-control:focus {
+        border-color: #ffc107;
+        box-shadow: 0 0 0 0.25rem rgba(255, 193, 7, 0.25);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="card auth-card p-4">
+                <div class="card-body">
+                    <h2 class="text-center fw-bold text-dark mb-4">Welcome Back</h2>
+
+                    <form method="POST" novalidate>
+                        {% csrf_token %}
+
+                        {% if form.non_field_errors %}
+                        <div class="alert alert-danger py-2 border-0 small">
+                            ⚠️ {{ form.non_field_errors.0 }}
+                        </div>
+                        {% endif %}
+
+                        <div class="mb-3">
+                            <label for="id_username" class="form-label fw-semibold text-dark small mb-1">Username</label>
+                            <input type="text" name="username" id="id_username" class="form-control py-2" placeholder="Enter username" required>
+                            {% if form.username.errors %}
+                            <div class="text-danger small mt-1">⚠️ {{ form.username.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="id_password" class="form-label fw-semibold text-dark small mb-1">Password</label>
+                            <input type="password" name="password" id="id_password" class="form-control py-2" placeholder="••••••••" required>
+                            {% if form.password.errors %}
+                            <div class="text-danger small mt-1">⚠️ {{ form.password.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-warning py-2.5 rounded-3 fw-bold text-dark">
+                                Log In
+                            </button>
+                        </div>
+                    </form>
+
+                    <p class="text-center mt-4 mb-0 text-muted">
+                        New here?
+                        <a href="{% url 'accounts:register' %}" class="text-warning fw-semibold text-decoration-none">Create an account</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

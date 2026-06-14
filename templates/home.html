@@ -1,0 +1,985 @@
+{% extends 'base.html' %}
+
+{% block title %}Zyppo — Rides in a Flash{% endblock %}
+{% block main_class %}p-0{% endblock %}
+
+{% block extra_css %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
+<style>
+/* ── DESIGN TOKENS ─────────────────────────────────── */
+:root {
+  --yellow:   #ffe17c;
+  --charcoal: #171e19;
+  --dark:     #272727;
+  --sage:     #b7c6c2;
+  --white:    #ffffff;
+  --ease:     cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ── TYPOGRAPHY ─────────────────────────────────────── */
+.font-anton { font-family: 'Anton', sans-serif !important; }
+
+/* ── GRID BACKGROUND ────────────────────────────────── */
+.grid-bg {
+  background-color: var(--white);
+  background-image:
+    linear-gradient(to right,  #b7c6c220 1px, transparent 1px),
+    linear-gradient(to bottom, #b7c6c220 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+.grid-bg-dark {
+  background-color: var(--charcoal);
+  background-image:
+    linear-gradient(to right,  #b7c6c210 1px, transparent 1px),
+    linear-gradient(to bottom, #b7c6c210 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* ── YELLOW HIGHLIGHT BAR ───────────────────────────── */
+.highlight-bar {
+  position: relative;
+  display: inline-block;
+  z-index: 1;
+}
+.highlight-bar::before {
+  content: '';
+  position: absolute;
+  inset: -4px -6px;
+  background: var(--yellow);
+  transform: rotate(-1.5deg) skewX(-2deg);
+  z-index: -1;
+  border-radius: 2px;
+}
+
+/* ── HERO ───────────────────────────────────────────── */
+.hero-section {
+  min-height: 92vh;
+  display: flex;
+  align-items: center;
+  padding: 6rem 0 4rem;
+}
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--white);
+  border: 1px solid rgba(23,30,25,0.12);
+  border-radius: 99px;
+  padding: 6px 16px 6px 10px;
+  font-family: 'Satoshi', sans-serif;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--charcoal);
+  margin-bottom: 2rem;
+}
+.hero-badge .dot {
+  width: 8px; height: 8px;
+  background: var(--yellow);
+  border-radius: 50%;
+  display: inline-block;
+  box-shadow: 0 0 0 3px rgba(255,225,124,0.3);
+  animation: pulse-dot 2s infinite;
+}
+@keyframes pulse-dot {
+  0%,100% { box-shadow: 0 0 0 3px rgba(255,225,124,0.3); }
+  50%      { box-shadow: 0 0 0 6px rgba(255,225,124,0.1); }
+}
+.hero-headline {
+  font-family: 'Anton', sans-serif;
+  font-size: clamp(3.5rem, 9vw, 7.5rem);
+  line-height: 0.92;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--charcoal);
+  margin-bottom: 1.5rem;
+}
+.hero-sub {
+  font-family: 'Satoshi', sans-serif;
+  font-size: 1.15rem;
+  color: rgba(23,30,25,0.65);
+  max-width: 520px;
+  line-height: 1.6;
+  margin-bottom: 2.5rem;
+}
+.hero-form {
+  display: flex;
+  gap: 0;
+  max-width: 520px;
+  background: var(--white);
+  border: 1.5px solid rgba(23,30,25,0.18);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 8px 32px rgba(23,30,25,0.08);
+}
+.hero-form input {
+  flex: 1;
+  border: none;
+  outline: none;
+  padding: 0 24px;
+  font-family: 'Satoshi', sans-serif;
+  font-size: 0.95rem;
+  background: transparent;
+  color: var(--charcoal);
+}
+.hero-form input::placeholder { color: rgba(23,30,25,0.38); }
+.hero-form button {
+  font-family: 'Anton', sans-serif;
+  font-size: 1.1rem;
+  letter-spacing: 0.03em;
+  background: var(--yellow);
+  color: var(--charcoal);
+  border: none;
+  padding: 18px 32px;
+  cursor: pointer;
+  transition: background 200ms var(--ease), transform 200ms var(--ease);
+  white-space: nowrap;
+}
+.hero-form button:hover {
+  background: #f5d45a;
+  transform: scale(1.02);
+}
+
+/* ── SOCIAL PROOF ───────────────────────────────────── */
+.social-strip {
+  border-top: 1px solid rgba(23,30,25,0.08);
+  border-bottom: 1px solid rgba(23,30,25,0.08);
+  padding: 1.5rem 0;
+  background: var(--white);
+}
+.social-strip .stat-num {
+  font-family: 'Anton', sans-serif;
+  font-size: 2.2rem;
+  color: var(--charcoal);
+  line-height: 1;
+}
+.social-strip .stat-label {
+  font-family: 'Satoshi', sans-serif;
+  font-size: 0.8rem;
+  color: rgba(23,30,25,0.5);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* ── PROBLEM / SOLUTION ─────────────────────────────── */
+.ps-section { display: flex; min-height: 520px; }
+.ps-half {
+  flex: 1;
+  padding: 5rem 4rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+.ps-half.problem { background: var(--charcoal); }
+.ps-half.solution { background: var(--dark); border-left: 4px solid var(--yellow); }
+.ps-label {
+  font-family: 'Anton', sans-serif;
+  font-size: 0.75rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-bottom: 1.5rem;
+}
+.ps-half.problem .ps-label { color: var(--sage); }
+.ps-half.solution .ps-label { color: var(--yellow); }
+.ps-title {
+  font-family: 'Anton', sans-serif;
+  font-size: clamp(2.5rem, 5vw, 4rem);
+  line-height: 0.95;
+  text-transform: uppercase;
+  margin-bottom: 2.5rem;
+}
+.ps-half.problem .ps-title { color: var(--white); }
+.ps-half.solution .ps-title { color: var(--yellow); }
+.ps-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 1.25rem;
+  font-family: 'Satoshi', sans-serif;
+  font-size: 1rem;
+}
+.ps-half.problem .ps-item { color: rgba(183,198,194,0.75); }
+.ps-half.solution .ps-item { color: rgba(255,255,255,0.9); }
+.ps-icon { font-size: 1.1rem; margin-top: 2px; flex-shrink: 0; }
+
+/* ── BENTO GRID ─────────────────────────────────────── */
+.bento-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: 360px;
+  gap: 16px;
+}
+.bento-card {
+  border-radius: 20px;
+  padding: 2.5rem;
+  overflow: hidden;
+  position: relative;
+  transition: transform 300ms var(--ease), box-shadow 300ms var(--ease);
+  cursor: default;
+}
+.bento-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 24px 56px rgba(23,30,25,0.13);
+}
+.bento-card.light  { background: #f8f9fa; border: 1px solid rgba(23,30,25,0.07); }
+.bento-card.dark   { background: var(--charcoal); border: 1px solid rgba(183,198,194,0.1); }
+.bento-card.yellow { background: var(--yellow); border: 1px solid rgba(23,30,25,0.08); }
+.bento-card.span2  { grid-column: span 2; }
+.bento-card h3 {
+  font-family: 'Anton', sans-serif;
+  font-size: 2rem;
+  text-transform: uppercase;
+  line-height: 1;
+  margin-bottom: 0.75rem;
+}
+.bento-card.light  h3 { color: var(--charcoal); }
+.bento-card.dark   h3 { color: var(--white); }
+.bento-card.yellow h3 { color: var(--charcoal); }
+.bento-card p {
+  font-family: 'Satoshi', sans-serif;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+.bento-card.light  p { color: rgba(23,30,25,0.6); }
+.bento-card.dark   p { color: var(--sage); }
+.bento-card.yellow p { color: rgba(23,30,25,0.65); }
+
+/* Bento decorative elements */
+.pulse-block {
+  width: 60px; height: 60px;
+  background: var(--yellow);
+  border-radius: 12px;
+  animation: pulse-card 2.5s var(--ease) infinite;
+}
+@keyframes pulse-card {
+  0%,100% { opacity:1; transform: scale(1); }
+  50%      { opacity:0.6; transform: scale(0.92); }
+}
+.code-snippet {
+  background: #0d1117;
+  border-radius: 10px;
+  padding: 16px;
+  font-family: 'Courier New', monospace;
+  font-size: 0.78rem;
+  color: #79c0ff;
+  margin-top: 1.5rem;
+  line-height: 1.7;
+}
+.code-snippet .kw { color: #ff7b72; }
+.code-snippet .fn { color: #d2a8ff; }
+.code-snippet .st { color: #a5d6ff; }
+.avatar-stack { display: flex; margin-top: 1.5rem; }
+.avatar-stack img, .avatar-circle {
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  border: 3px solid var(--charcoal);
+  margin-left: -10px;
+  background: var(--sage);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Anton', sans-serif;
+  font-size: 0.85rem;
+  color: var(--charcoal);
+  overflow: hidden;
+}
+.avatar-stack .avatar-circle:first-child { margin-left: 0; }
+.avatar-more {
+  background: var(--yellow) !important;
+  color: var(--charcoal) !important;
+  font-size: 0.75rem;
+}
+
+/* ── BROWSER MOCKUP ─────────────────────────────────── */
+.browser-frame {
+  background: #f0f0f0;
+  border-radius: 12px;
+  border: 1px solid rgba(23,30,25,0.1);
+  box-shadow: 0 20px 60px rgba(23,30,25,0.15);
+  overflow: hidden;
+  margin-top: 2rem;
+}
+.browser-bar {
+  background: #e8e8e8;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.browser-dots { display: flex; gap: 6px; }
+.browser-dot {
+  width: 11px; height: 11px;
+  border-radius: 50%;
+}
+.bd-red    { background: #ff5f57; }
+.bd-yellow { background: #febc2e; }
+.bd-green  { background: #28c840; }
+.browser-url {
+  flex: 1;
+  background: #fff;
+  border-radius: 6px;
+  padding: 4px 12px;
+  font-family: 'Satoshi', sans-serif;
+  font-size: 0.72rem;
+  color: rgba(23,30,25,0.5);
+  text-align: center;
+}
+.browser-body {
+  display: grid;
+  grid-template-columns: 52px 1fr 120px;
+  min-height: 240px;
+  background: #fafafa;
+}
+.mock-sidebar {
+  background: var(--charcoal);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px 0;
+  gap: 14px;
+}
+.mock-sidebar-dot {
+  width: 24px; height: 24px;
+  border-radius: 6px;
+  background: rgba(183,198,194,0.2);
+}
+.mock-sidebar-dot.active { background: var(--yellow); }
+.mock-canvas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  position: relative;
+}
+.mock-card {
+  background: var(--white);
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(23,30,25,0.08);
+  padding: 20px 28px;
+  width: 100%;
+  max-width: 260px;
+}
+.mock-card-bar {
+  height: 10px;
+  border-radius: 4px;
+  background: var(--charcoal);
+  margin-bottom: 8px;
+}
+.mock-card-bar.short { width: 60%; background: rgba(23,30,25,0.2); }
+.mock-card-cta {
+  margin-top: 14px;
+  background: var(--yellow);
+  border-radius: 6px;
+  height: 28px;
+  width: 80px;
+}
+.mock-cursor {
+  position: absolute;
+  bottom: 40px;
+  right: 50px;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+}
+.mock-cursor-icon { font-size: 1.3rem; }
+.mock-cursor-label {
+  background: var(--charcoal);
+  color: var(--yellow);
+  font-family: 'Satoshi', sans-serif;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+.mock-props {
+  background: var(--white);
+  border-left: 1px solid rgba(23,30,25,0.08);
+  padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.mock-prop-label {
+  font-family: 'Satoshi', sans-serif;
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(23,30,25,0.4);
+  margin-bottom: 4px;
+}
+.mock-prop-row {
+  display: flex;
+  gap: 4px;
+}
+.mock-prop-btn {
+  width: 24px; height: 24px;
+  border-radius: 4px;
+  background: #f0f0f0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.7rem;
+  color: var(--charcoal);
+  cursor: pointer;
+}
+.mock-swatch {
+  width: 24px; height: 24px;
+  border-radius: 4px;
+  background: var(--yellow);
+  border: 1.5px solid rgba(23,30,25,0.15);
+}
+
+/* ── HOW IT WORKS ───────────────────────────────────── */
+.hiw-section { background: var(--white); border-top: 1px solid rgba(23,30,25,0.08); }
+.hiw-sticky-title {
+  font-family: 'Anton', sans-serif;
+  font-size: clamp(4rem, 7vw, 6rem);
+  text-transform: uppercase;
+  line-height: 0.9;
+  color: var(--charcoal);
+  position: sticky;
+  top: 120px;
+}
+.step-item {
+  border-top: 1px solid rgba(23,30,25,0.1);
+  padding: 3rem 0;
+  position: relative;
+}
+.step-num {
+  font-family: 'Anton', sans-serif;
+  font-size: 8rem;
+  line-height: 1;
+  color: rgba(255,225,124,0.2);
+  transition: color 300ms var(--ease);
+  user-select: none;
+  margin-bottom: -1rem;
+}
+.step-item:hover .step-num { color: var(--yellow); }
+.step-title {
+  font-family: 'Anton', sans-serif;
+  font-size: 2.2rem;
+  text-transform: uppercase;
+  color: var(--charcoal);
+  line-height: 1;
+  margin-bottom: 0.75rem;
+}
+.step-desc {
+  font-family: 'Satoshi', sans-serif;
+  font-size: 1rem;
+  color: rgba(23,30,25,0.6);
+  line-height: 1.6;
+  max-width: 420px;
+}
+
+/* ── TESTIMONIALS ───────────────────────────────────── */
+.testi-section { background: #f8f9fa; border-top: 1px solid rgba(23,30,25,0.07); }
+.testi-card {
+  border-radius: 20px;
+  padding: 2.5rem;
+  transition: transform 300ms var(--ease), box-shadow 300ms var(--ease);
+}
+.testi-card.light {
+  background: var(--white);
+  border: 1px solid rgba(23,30,25,0.08);
+}
+.testi-card.dark {
+  background: var(--charcoal);
+  transform: translateY(-16px);
+  box-shadow: 0 32px 64px rgba(23,30,25,0.25);
+}
+.testi-stars { color: var(--yellow); font-size: 1.4rem; letter-spacing: 2px; margin-bottom: 1.25rem; }
+.testi-body {
+  font-family: 'Satoshi', sans-serif;
+  font-size: 1.05rem;
+  line-height: 1.65;
+  margin-bottom: 2rem;
+}
+.testi-card.light .testi-body { color: rgba(23,30,25,0.75); }
+.testi-card.dark  .testi-body { color: rgba(255,255,255,0.85); }
+.testi-avatar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.testi-avatar-img {
+  width: 48px; height: 48px;
+  border-radius: 50%;
+  background: var(--sage);
+  filter: grayscale(1);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Anton', sans-serif;
+  font-size: 1.1rem;
+  color: var(--charcoal);
+  flex-shrink: 0;
+}
+.testi-name {
+  font-family: 'Anton', sans-serif;
+  font-size: 1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.testi-card.light .testi-name { color: var(--charcoal); }
+.testi-card.dark  .testi-name { color: var(--white); }
+.testi-role {
+  font-family: 'Satoshi', sans-serif;
+  font-size: 0.8rem;
+}
+.testi-card.light .testi-role { color: rgba(23,30,25,0.45); }
+.testi-card.dark  .testi-role { color: var(--sage); }
+
+/* ── FINAL CTA ──────────────────────────────────────── */
+.final-cta {
+  background: var(--yellow);
+  position: relative;
+  overflow: hidden;
+  padding: 7rem 0;
+  text-align: center;
+}
+.final-cta-deco {
+  position: absolute;
+  font-family: 'Anton', sans-serif;
+  font-size: 22vw;
+  text-transform: uppercase;
+  color: rgba(23,30,25,0.06);
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+}
+.final-cta-deco.top    { top: -2rem; left: -2rem; }
+.final-cta-deco.bottom { bottom: -2rem; right: -2rem; }
+.final-cta-headline {
+  font-family: 'Anton', sans-serif;
+  font-size: clamp(3.5rem, 8vw, 7rem);
+  line-height: 0.9;
+  text-transform: uppercase;
+  color: var(--charcoal);
+  margin-bottom: 1.5rem;
+  position: relative;
+  z-index: 1;
+}
+.final-cta-sub {
+  font-family: 'Satoshi', sans-serif;
+  font-size: 1.2rem;
+  color: rgba(23,30,25,0.65);
+  max-width: 540px;
+  margin: 0 auto 3rem;
+  line-height: 1.6;
+  position: relative;
+  z-index: 1;
+}
+.final-cta-form {
+  display: flex;
+  max-width: 480px;
+  margin: 0 auto;
+  background: var(--white);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(23,30,25,0.18);
+  position: relative;
+  z-index: 1;
+  transition: transform 200ms var(--ease);
+}
+.final-cta-form:hover { transform: scale(1.02); }
+.final-cta-form input {
+  flex: 1;
+  border: none;
+  outline: none;
+  padding: 0 22px;
+  font-family: 'Satoshi', sans-serif;
+  font-size: 0.95rem;
+  background: transparent;
+  color: var(--charcoal);
+  min-width: 0;
+}
+.final-cta-form input::placeholder { color: rgba(23,30,25,0.38); }
+.final-cta-form button {
+  font-family: 'Anton', sans-serif;
+  font-size: 1rem;
+  background: var(--charcoal);
+  color: var(--white);
+  border: none;
+  padding: 18px 28px;
+  cursor: pointer;
+  letter-spacing: 0.04em;
+  transition: background 200ms var(--ease);
+  white-space: nowrap;
+}
+.final-cta-form button:hover { background: #0d1210; }
+
+/* ── RESPONSIVE ─────────────────────────────────────── */
+@media (max-width: 768px) {
+  .ps-section  { flex-direction: column; }
+  .ps-half     { padding: 3rem 2rem; }
+  .bento-grid  { grid-template-columns: 1fr; grid-auto-rows: auto; }
+  .bento-card.span2 { grid-column: span 1; }
+  .hiw-sticky-title { position: static; font-size: 3.5rem; margin-bottom: 2rem; }
+  .final-cta-form { flex-direction: column; border-radius: 14px; }
+  .final-cta-form input  { padding: 18px 22px; }
+  .final-cta-form button { border-radius: 0 0 14px 14px; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ═══════════════════════════════════════════════════
+     HERO
+═══════════════════════════════════════════════════════ -->
+<section class="hero-section grid-bg">
+  <div class="container">
+    <div class="row align-items-center g-5">
+
+      <div class="col-lg-7">
+        <!-- Badge -->
+        <div class="hero-badge">
+          <span class="dot"></span>
+          Now Live in Your City
+        </div>
+
+        <!-- Headline -->
+        <h1 class="hero-headline">
+          GET THERE<br>
+          FASTER.<br>
+          PAY <span class="highlight-bar">LESS.</span>
+        </h1>
+
+        <!-- Sub -->
+        <p class="hero-sub">
+          Zyppo matches you with the nearest vetted driver in seconds — live GPS tracking, transparent fares, zero surprises.
+        </p>
+
+        <!-- CTA form / buttons -->
+        {% if user.is_authenticated %}
+          {% if user.is_rider %}
+            <a href="{% url 'rides:book' %}" class="hero-form text-decoration-none d-inline-flex" style="max-width:380px">
+              <span style="flex:1; padding:18px 24px; font-family:'Satoshi',sans-serif; font-size:.95rem; color:rgba(23,30,25,.45);">Ready to ride?</span>
+              <button type="button">BOOK NOW →</button>
+            </a>
+          {% else %}
+            <a href="{% url 'accounts:dashboard' %}" class="hero-form text-decoration-none d-inline-flex" style="max-width:380px">
+              <span style="flex:1; padding:18px 24px; font-family:'Satoshi',sans-serif; font-size:.95rem; color:rgba(23,30,25,.45);">Welcome back!</span>
+              <button type="button">DASHBOARD →</button>
+            </a>
+          {% endif %}
+        {% else %}
+          <div class="hero-form">
+            <input type="email" placeholder="Enter your email address…">
+            <a href="{% url 'accounts:register' %}" style="text-decoration:none">
+              <button type="button">GET STARTED →</button>
+            </a>
+          </div>
+          <p style="font-family:'Satoshi',sans-serif; font-size:.8rem; color:rgba(23,30,25,.4); margin-top:.75rem; margin-left:4px;">
+            Already have an account? <a href="{% url 'accounts:login' %}" style="color:var(--charcoal); font-weight:700; text-decoration:underline;">Log in</a>
+          </p>
+        {% endif %}
+      </div>
+
+      <!-- Browser Mockup -->
+      <div class="col-lg-5 d-none d-lg-block">
+        <div class="browser-frame">
+          <div class="browser-bar">
+            <div class="browser-dots">
+              <div class="browser-dot bd-red"></div>
+              <div class="browser-dot bd-yellow"></div>
+              <div class="browser-dot bd-green"></div>
+            </div>
+            <div class="browser-url">app.zyppo.in/book</div>
+          </div>
+          <div class="browser-body">
+            <div class="mock-sidebar">
+              <div class="mock-sidebar-dot active"></div>
+              <div class="mock-sidebar-dot"></div>
+              <div class="mock-sidebar-dot"></div>
+              <div class="mock-sidebar-dot"></div>
+            </div>
+            <div class="mock-canvas">
+              <div class="mock-card">
+                <div class="mock-card-bar"></div>
+                <div class="mock-card-bar short"></div>
+                <div class="mock-card-cta"></div>
+              </div>
+              <div class="mock-cursor">
+                <span class="mock-cursor-icon">🖱️</span>
+                <span class="mock-cursor-label">saira</span>
+              </div>
+            </div>
+            <div class="mock-props">
+              <div>
+                <div class="mock-prop-label">Align</div>
+                <div class="mock-prop-row">
+                  <div class="mock-prop-btn">⬛</div>
+                  <div class="mock-prop-btn">▬</div>
+                  <div class="mock-prop-btn">▮</div>
+                </div>
+              </div>
+              <div>
+                <div class="mock-prop-label">Fill</div>
+                <div class="mock-swatch"></div>
+                <div style="font-family:'Courier New',monospace; font-size:.55rem; color:rgba(23,30,25,.5); margin-top:3px;">#FFE17C</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════
+     SOCIAL PROOF STRIP
+═══════════════════════════════════════════════════════ -->
+<div class="social-strip">
+  <div class="container">
+    <div class="row g-4 text-center">
+      <div class="col-6 col-md-3">
+        <div class="stat-num">50K+</div>
+        <div class="stat-label">Rides Completed</div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-num">4.9★</div>
+        <div class="stat-label">Average Rating</div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-num">2 MIN</div>
+        <div class="stat-label">Avg. Pickup Time</div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-num">₹0</div>
+        <div class="stat-label">Hidden Charges</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     PROBLEM / SOLUTION
+═══════════════════════════════════════════════════════ -->
+<div class="ps-section">
+
+  <!-- LEFT: Problem -->
+  <div class="ps-half problem">
+    <div class="ps-label">The Problem</div>
+    <h2 class="ps-title">THE OLD<br>WAY</h2>
+    <div class="ps-item"><span class="ps-icon">❌</span> Surge pricing with zero transparency</div>
+    <div class="ps-item"><span class="ps-icon">❌</span> Unvetted drivers, zero accountability</div>
+    <div class="ps-item"><span class="ps-icon">❌</span> No real-time GPS — just a blinking dot</div>
+    <div class="ps-item"><span class="ps-icon">❌</span> Cash disputes & confusing receipts</div>
+    <div class="ps-item"><span class="ps-icon">❌</span> Cancellations with no follow-up</div>
+  </div>
+
+  <!-- RIGHT: Solution -->
+  <div class="ps-half solution">
+    <div class="ps-label">The Solution</div>
+    <h2 class="ps-title">THE ZYPPO<br>WAY</h2>
+    <div class="ps-item"><span class="ps-icon">✅</span> Fare locked in before you confirm</div>
+    <div class="ps-item"><span class="ps-icon">✅</span> Admin-approved, background-checked drivers</div>
+    <div class="ps-item"><span class="ps-icon">✅</span> Live WebSocket GPS tracking every 5 seconds</div>
+    <div class="ps-item"><span class="ps-icon">✅</span> Instant digital receipt with full breakdown</div>
+    <div class="ps-item"><span class="ps-icon">✅</span> Auto-reassign if a driver cancels</div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     BENTO FEATURE GRID
+═══════════════════════════════════════════════════════ -->
+<section class="py-5" style="background:#ffffff; border-top:1px solid rgba(23,30,25,.07)">
+  <div class="container">
+    <div class="mb-5">
+      <p style="font-family:'Satoshi',sans-serif; font-size:.75rem; font-weight:700; letter-spacing:.15em; text-transform:uppercase; color:rgba(23,30,25,.4); margin-bottom:.5rem;">Everything You Need</p>
+      <h2 style="font-family:'Anton',sans-serif; font-size:clamp(2.5rem,5vw,4rem); text-transform:uppercase; line-height:.95; color:var(--charcoal);">BUILT FOR<br><span class="highlight-bar">REAL RIDES.</span></h2>
+    </div>
+
+    <div class="bento-grid">
+
+      <!-- Card 1 — span 2 — Live Tracking -->
+      <div class="bento-card dark span2">
+        <h3>LIVE GPS TRACKING</h3>
+        <p>Your driver's location updates every 5 seconds via WebSocket. Watch them approach on a full Leaflet map — no refresh needed.</p>
+        <div class="code-snippet">
+          <span class="kw">const</span> socket = <span class="fn">new</span> WebSocket(<span class="st">`ws://zyppo/ws/ride/${id}/`</span>);<br>
+          socket.<span class="fn">onmessage</span> = (e) =&gt; <span class="fn">updateDriverMarker</span>(e.data);
+        </div>
+      </div>
+
+      <!-- Card 2 — Instant Matching -->
+      <div class="bento-card light">
+        <h3>INSTANT MATCH</h3>
+        <p>Haversine algorithm finds the nearest available driver the moment you book.</p>
+        <div class="avatar-stack mt-4">
+          <div class="avatar-circle">A</div>
+          <div class="avatar-circle">R</div>
+          <div class="avatar-circle">K</div>
+          <div class="avatar-circle avatar-more">+12</div>
+        </div>
+        <p class="mt-3" style="font-size:.8rem;">12 drivers online near you right now</p>
+      </div>
+
+      <!-- Card 3 — Fare Locked -->
+      <div class="bento-card yellow">
+        <h3>FARE LOCKED IN</h3>
+        <p>₹30 base + ₹12/km. Calculated before you confirm. No surprises at the end.</p>
+        <div style="margin-top:2rem; display:flex; align-items:baseline; gap:8px;">
+          <span style="font-family:'Anton',sans-serif; font-size:3.5rem; color:var(--charcoal); line-height:1;">₹86</span>
+          <span style="font-family:'Satoshi',sans-serif; font-size:.85rem; color:rgba(23,30,25,.55);">for 4.6 km</span>
+        </div>
+        <div style="margin-top:1rem; background:rgba(23,30,25,.1); border-radius:8px; padding:8px 12px; font-family:'Satoshi',sans-serif; font-size:.78rem; color:rgba(23,30,25,.65);">
+          Base ₹30 + 4.6km × ₹12 = <strong>₹85.20</strong>
+        </div>
+      </div>
+
+      <!-- Card 4 — span 2 — Payments -->
+      <div class="bento-card light span2">
+        <h3>CASH OR CARD — YOU CHOOSE</h3>
+        <p>Razorpay-powered online payments or plain cash. Either way, you get a printable receipt instantly.</p>
+        <div style="display:flex; gap:12px; margin-top:2rem; flex-wrap:wrap;">
+          <div style="background:var(--charcoal); color:var(--yellow); border-radius:10px; padding:10px 20px; font-family:'Anton',sans-serif; font-size:.9rem; letter-spacing:.05em;">RAZORPAY</div>
+          <div style="background:#f0f0f0; color:var(--charcoal); border-radius:10px; padding:10px 20px; font-family:'Anton',sans-serif; font-size:.9rem; letter-spacing:.05em; border:1.5px solid rgba(23,30,25,.1);">CASH</div>
+          <div style="background:#f0f0f0; color:var(--charcoal); border-radius:10px; padding:10px 20px; font-family:'Anton',sans-serif; font-size:.9rem; letter-spacing:.05em; border:1.5px solid rgba(23,30,25,.1);">E-RECEIPT</div>
+        </div>
+      </div>
+
+      <!-- Card 5 — Reviews -->
+      <div class="bento-card dark">
+        <h3>DRIVER REVIEWS</h3>
+        <p>Rate every ride 1–5 stars. Drivers with low ratings are flagged for admin review.</p>
+        <div style="display:flex; gap:4px; margin-top:1.5rem;">
+          <span style="color:var(--yellow); font-size:1.6rem;">★★★★★</span>
+        </div>
+        <div style="margin-top:.5rem;">
+          <div class="pulse-block" style="width:100%; height:6px; border-radius:3px; margin-bottom:6px;"></div>
+          <div class="pulse-block" style="width:70%; height:6px; border-radius:3px; animation-delay:.4s;"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════
+     HOW IT WORKS
+═══════════════════════════════════════════════════════ -->
+<section class="hiw-section py-5">
+  <div class="container py-4">
+    <div class="row g-5">
+
+      <!-- Sticky title -->
+      <div class="col-lg-4">
+        <div class="hiw-sticky-title">HOW<br>IT<br>WORKS</div>
+      </div>
+
+      <!-- Steps -->
+      <div class="col-lg-8">
+        <div class="step-item">
+          <div class="step-num">01</div>
+          <div class="step-title">SET YOUR ROUTE</div>
+          <p class="step-desc">Click your pickup and drop on the Leaflet map. Nominatim reverse-geocodes both points instantly. Fare estimate appears in real time.</p>
+        </div>
+        <div class="step-item">
+          <div class="step-num">02</div>
+          <div class="step-title">GET MATCHED</div>
+          <p class="step-desc">Our Haversine algorithm finds the nearest approved driver. They get a push notification and can accept or pass. If they pass, the next nearest is tried automatically.</p>
+        </div>
+        <div class="step-item">
+          <div class="step-num">03</div>
+          <div class="step-title">RIDE & PAY</div>
+          <p class="step-desc">Track your driver live on the map. Pay by Razorpay or cash. Download your receipt. Leave a review. Done.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════
+     TESTIMONIALS
+═══════════════════════════════════════════════════════ -->
+<section class="testi-section py-5">
+  <div class="container py-4">
+    <div class="text-center mb-5">
+      <p style="font-family:'Satoshi',sans-serif; font-size:.75rem; font-weight:700; letter-spacing:.15em; text-transform:uppercase; color:rgba(23,30,25,.4); margin-bottom:.5rem;">What Riders Say</p>
+      <h2 style="font-family:'Anton',sans-serif; font-size:clamp(2.5rem,5vw,4rem); text-transform:uppercase; color:var(--charcoal); line-height:.95;">REAL PEOPLE.<br>REAL RIDES.</h2>
+    </div>
+
+    <div class="row g-4 align-items-start">
+
+      <!-- Card 1 — light -->
+      <div class="col-md-4">
+        <div class="testi-card light">
+          <div class="testi-stars">★★★★★</div>
+          <p class="testi-body">"Fare was exactly what the app said before I booked. Driver arrived in under 3 minutes. No drama, no surge."</p>
+          <div class="testi-avatar">
+            <div class="testi-avatar-img">P</div>
+            <div>
+              <div class="testi-name">Priya S.</div>
+              <div class="testi-role">Daily Commuter, Mumbai</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2 — dark (elevated) -->
+      <div class="col-md-4">
+        <div class="testi-card dark">
+          <div class="testi-stars">★★★★★</div>
+          <p class="testi-body">"The live tracking is insane. I could see my driver turning onto my street on the map. Picked up in 90 seconds."</p>
+          <div class="testi-avatar">
+            <div class="testi-avatar-img">R</div>
+            <div>
+              <div class="testi-name">Rahul M.</div>
+              <div class="testi-role">Software Engineer, Bengaluru</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 3 — light -->
+      <div class="col-md-4">
+        <div class="testi-card light">
+          <div class="testi-stars">★★★★★</div>
+          <p class="testi-body">"The receipt had every single detail — distance, base fare, per-km rate. First time I actually understood what I paid for."</p>
+          <div class="testi-avatar">
+            <div class="testi-avatar-img">A</div>
+            <div>
+              <div class="testi-name">Aisha K.</div>
+              <div class="testi-role">College Student, Hyderabad</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════
+     FINAL CTA
+═══════════════════════════════════════════════════════ -->
+<section class="final-cta">
+  <div class="final-cta-deco top">ZYPPO</div>
+  <div class="final-cta-deco bottom">RIDE</div>
+
+  <div class="container position-relative" style="z-index:1">
+    <h2 class="final-cta-headline">STOP WAITING.<br>START RIDING.</h2>
+    <p class="final-cta-sub">Join thousands of riders who get home faster, cheaper, and safer every single day.</p>
+
+    {% if user.is_authenticated %}
+      <a href="{% url 'rides:book' %}" style="display:inline-block; background:var(--charcoal); color:var(--white); font-family:'Anton',sans-serif; font-size:1.2rem; letter-spacing:.05em; padding:20px 48px; border-radius:12px; text-decoration:none; box-shadow:0 12px 32px rgba(23,30,25,.2); transition:transform 200ms; position:relative; z-index:1;"
+        onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+        BOOK MY RIDE →
+      </a>
+    {% else %}
+      <div class="final-cta-form">
+        <input type="email" placeholder="your@email.com">
+        <a href="{% url 'accounts:register' %}" style="text-decoration:none">
+          <button type="button">JOIN FREE →</button>
+        </a>
+      </div>
+      <p style="font-family:'Satoshi',sans-serif; font-size:.82rem; color:rgba(23,30,25,.5); margin-top:1rem; position:relative; z-index:1;">
+        No credit card. No hidden fees. Takes 30 seconds.
+      </p>
+    {% endif %}
+  </div>
+</section>
+
+{% endblock %}

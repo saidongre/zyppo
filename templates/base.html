@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Zyppo — Fast, Safe & Affordable Rides{% endblock %}</title>
+    <!-- Typography: Anton (display) + Satoshi (body) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
+    <!-- Satoshi via CDN -->
+    <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
+    <!-- Bootstrap 5.3.3 CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <!-- Global Custom Styles -->
+    <link rel="stylesheet" href="/static/css/main.css">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        :root {
+            --yellow:   #ffe17c;
+            --charcoal: #171e19;
+            --dark:     #272727;
+            --sage:     #b7c6c2;
+        }
+        body {
+            font-family: 'Satoshi', 'Inter', sans-serif;
+            background-color: #ffffff;
+            color: #171e19;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        h1, h2, h3, h4, h5, h6 {
+            font-family: 'Anton', sans-serif;
+        }
+        /* Fixed navbar — white/90 backdrop blur */
+        .navbar-zyppo {
+            background-color: rgba(255,255,255,0.92) !important;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(23,30,25,0.08);
+            height: 80px;
+        }
+        .navbar-brand-text {
+            font-family: 'Anton', sans-serif;
+            font-size: 1.75rem;
+            text-transform: uppercase;
+            color: #171e19 !important;
+            letter-spacing: 0.02em;
+        }
+        .navbar-brand-text span { color: #ffe17c; }
+        .nav-link-zyppo {
+            font-family: 'Satoshi', sans-serif;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: rgba(23,30,25,0.7) !important;
+            transition: color 150ms;
+        }
+        .nav-link-zyppo:hover { color: #171e19 !important; }
+        .btn-nav-pill {
+            font-family: 'Satoshi', sans-serif;
+            font-size: 0.875rem;
+            font-weight: 600;
+            background: #171e19;
+            color: #ffffff !important;
+            border-radius: 99px;
+            padding: 8px 24px;
+            transition: background 150ms, transform 150ms;
+            text-decoration: none;
+        }
+        .btn-nav-pill:hover { background: #272727; transform: scale(1.03); }
+        .btn-nav-pill.yellow {
+            background: #ffe17c;
+            color: #171e19 !important;
+        }
+        .btn-nav-pill.yellow:hover { background: #f5d45a; }
+        .footer-zyppo {
+            background-color: #171e19;
+            border-top: 1px solid rgba(183,198,194,0.1);
+        }
+        /* Messages */
+        .alert { font-family: 'Satoshi', sans-serif; border-radius: 10px; }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Header Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-zyppo shadow-sm fixed-top">
+        <div class="container">
+            <a class="navbar-brand text-decoration-none d-flex align-items-center gap-1" href="{% url 'home' %}">
+                <span class="navbar-brand-text">ZYPPO<span>.</span></span>
+            </a>
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" style="color:#171e19">
+                <span class="navbar-toggler-icon" style="filter:invert(1) sepia(1) saturate(0)"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <!-- Center nav links -->
+                <ul class="navbar-nav mx-auto gap-lg-1">
+                    <li class="nav-item">
+                        <a class="nav-link nav-link-zyppo px-3" href="{% url 'home' %}">Home</a>
+                    </li>
+                    {% if user.is_authenticated %}
+                        {% if user.is_rider %}
+                        <li class="nav-item">
+                            <a class="nav-link nav-link-zyppo px-3" href="{% url 'rides:book' %}">Book a Ride</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link nav-link-zyppo px-3" href="{% url 'rides:history' %}">My Rides</a>
+                        </li>
+                        {% elif user.is_driver %}
+                        <li class="nav-item">
+                            <a class="nav-link nav-link-zyppo px-3" href="{% url 'accounts:dashboard' %}">Dashboard</a>
+                        </li>
+                        {% elif user.is_admin_user %}
+                        <li class="nav-item dropdown">
+                            <a class="nav-link nav-link-zyppo px-3 dropdown-toggle" href="#" data-bs-toggle="dropdown">Admin Panel</a>
+                            <ul class="dropdown-menu shadow border-0">
+                                <li><a class="dropdown-item" style="font-family:'Satoshi',sans-serif;font-size:.88rem;" href="{% url 'admin_panel:drivers' %}">Manage Drivers</a></li>
+                                <li><a class="dropdown-item" style="font-family:'Satoshi',sans-serif;font-size:.88rem;" href="{% url 'admin_panel:live_rides' %}">Live Rides</a></li>
+                                <li><a class="dropdown-item" style="font-family:'Satoshi',sans-serif;font-size:.88rem;" href="{% url 'admin_panel:revenue' %}">Revenue</a></li>
+                            </ul>
+                        </li>
+                        {% endif %}
+                        <li class="nav-item">
+                            <a class="nav-link nav-link-zyppo px-3" href="{% url 'accounts:profile' %}">Profile</a>
+                        </li>
+                    {% endif %}
+                </ul>
+                <!-- Right side actions -->
+                <div class="d-flex align-items-center gap-3">
+                    {% if user.is_authenticated %}
+                        <span style="font-family:'Satoshi',sans-serif; font-size:.82rem; color:rgba(23,30,25,.5);">{{ user.username }}</span>
+                        <a href="{% url 'accounts:logout' %}" class="nav-link-zyppo text-decoration-none" style="font-size:.875rem; font-weight:600;">Logout</a>
+                    {% else %}
+                        <a href="{% url 'accounts:login' %}" class="nav-link-zyppo text-decoration-none">Login</a>
+                        <a href="{% url 'accounts:register' %}" class="btn-nav-pill">Get Started</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </nav>
+    <!-- Spacer so content doesn't hide under fixed navbar -->
+    <div style="height:80px"></div>
+
+    <!-- Message Toasts/Alerts -->
+    {% if messages %}
+    <div class="container mt-3">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show border-0 shadow-sm" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Main Content Area -->
+    <main class="{% block main_class %}py-4{% endblock %} flex-grow-1">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer-zyppo text-white py-5 mt-auto">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-4 mb-3 mb-md-0">
+                    <span style="font-family:'Anton',sans-serif; font-size:1.75rem; text-transform:uppercase; color:#ffffff; letter-spacing:.02em;">ZYPPO<span style="color:#ffe17c">.</span></span>
+                    <p style="font-family:'Satoshi',sans-serif; font-size:.82rem; color:rgba(183,198,194,.6); margin-top:.5rem; margin-bottom:0;">Fast. Safe. Affordable.</p>
+                </div>
+                <div class="col-md-4 text-md-center mb-3 mb-md-0">
+                    <div style="display:flex; gap:24px; justify-content:center; flex-wrap:wrap;">
+                        <a href="{% url 'home' %}" style="font-family:'Satoshi',sans-serif; font-size:.85rem; color:rgba(183,198,194,.6); text-decoration:none;">Home</a>
+                        <a href="{% url 'accounts:login' %}" style="font-family:'Satoshi',sans-serif; font-size:.85rem; color:rgba(183,198,194,.6); text-decoration:none;">Login</a>
+                        <a href="{% url 'accounts:register' %}" style="font-family:'Satoshi',sans-serif; font-size:.85rem; color:rgba(183,198,194,.6); text-decoration:none;">Register</a>
+                    </div>
+                </div>
+                <div class="col-md-4 text-md-end">
+                    <p style="font-family:'Satoshi',sans-serif; font-size:.78rem; color:rgba(183,198,194,.4); margin:0;">&copy; 2025 Zyppo. All rights reserved.</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Bootstrap 5 Bundle JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    
+    <!-- CSRF Helper -->
+    <script>
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

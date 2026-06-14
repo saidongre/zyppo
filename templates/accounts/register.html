@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+
+{% block title %}Create an Account — Zyppo{% endblock %}
+
+{% block extra_css %}
+<style>
+    .auth-card {
+        border: none;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+        background: #ffffff;
+    }
+    .role-btn {
+        flex: 1;
+        padding: 12px;
+        border-radius: 12px;
+        font-weight: 600;
+        transition: all 0.2s ease;
+    }
+    .form-control:focus, .form-select:focus {
+        border-color: #ffc107;
+        box-shadow: 0 0 0 0.25rem rgba(255, 193, 7, 0.25);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card auth-card p-4">
+                <div class="card-body">
+                    <h2 class="text-center fw-bold text-dark mb-4">Create Your Account</h2>
+
+                    <!-- Role Selector Toggle -->
+                    <div class="d-flex justify-content-center gap-2 mb-4">
+                        <button type="button" id="roleRider" class="btn role-btn {% if role == 'rider' %}btn-warning{% else %}btn-outline-secondary{% endif %}">
+                            🧑 Rider
+                        </button>
+                        <button type="button" id="roleDriver" class="btn role-btn {% if role == 'driver' %}btn-warning{% else %}btn-outline-secondary{% endif %}">
+                            🚗 Driver
+                        </button>
+                    </div>
+
+                    <form method="POST" novalidate>
+                        {% csrf_token %}
+
+                        {% for field in form %}
+                        <div class="mb-3">
+                            <label for="{{ field.id_for_label }}" class="form-label fw-semibold text-dark small mb-1">
+                                {{ field.label }}
+                                {% if field.field.required %}<span class="text-danger">*</span>{% endif %}
+                            </label>
+                            
+                            {# Render inputs dynamically based on fields and widgets #}
+                            {% if field.name == 'vehicle_type' %}
+                                <select name="{{ field.html_name }}" id="{{ field.id_for_label }}" class="form-select">
+                                    {% for value, label in field.field.choices %}
+                                        <option value="{{ value }}" {% if field.value == value %}selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                            {% elif field.field.widget.input_type == 'password' or 'password' in field.name %}
+                                <input type="password" name="{{ field.html_name }}" id="{{ field.id_for_label }}" class="form-control" placeholder="••••••••" required>
+                            {% elif field.field.widget.input_type == 'email' %}
+                                <input type="email" name="{{ field.html_name }}" id="{{ field.id_for_label }}" class="form-control" placeholder="name@example.com" value="{{ field.value|default:'' }}" required>
+                            {% else %}
+                                <input type="text" name="{{ field.html_name }}" id="{{ field.id_for_label }}" class="form-control" placeholder="{{ field.field.widget.attrs.placeholder|default:'' }}" value="{{ field.value|default:'' }}" required>
+                            {% endif %}
+
+                            {% if field.errors %}
+                            <div class="text-danger small mt-1">⚠️ {{ field.errors.0 }}</div>
+                            {% endif %}
+                            {% if field.help_text %}
+                            <div class="form-text small text-muted">{{ field.help_text }}</div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+
+                        <div class="d-grid mt-4">
+                            <button type="submit" class="btn btn-warning py-2.5 rounded-3 fw-bold text-dark">
+                                Sign Up as {{ role|title }}
+                            </button>
+                        </div>
+                    </form>
+
+                    <p class="text-center mt-4 mb-0 text-muted">
+                        Already have an account?
+                        <a href="{% url 'accounts:login' %}" class="text-warning fw-semibold text-decoration-none">Log In</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const roleRider = document.getElementById('roleRider');
+        const roleDriver = document.getElementById('roleDriver');
+
+        if (roleRider && roleDriver) {
+            roleRider.addEventListener('click', function() {
+                window.location.href = "{% url 'accounts:register' %}?role=rider";
+            });
+            roleDriver.addEventListener('click', function() {
+                window.location.href = "{% url 'accounts:register' %}?role=driver";
+            });
+        }
+    });
+</script>
+{% endblock %}

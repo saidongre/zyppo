@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+
+{% block title %}Live Rides Map — Admin Panel — Zyppo{% endblock %}
+
+{% block extra_css %}
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+<style>
+    #liveMap {
+        height: 600px;
+        width: 100%;
+        border-radius: 16px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+    <!-- Header Navigation -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+        <div>
+            <h2 class="mb-1 text-dark fw-bold">Admin Panel</h2>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="{% url 'accounts:dashboard' %}" class="text-decoration-none">Dashboard</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Live Rides</li>
+                </ol>
+            </nav>
+        </div>
+        <div class="btn-group">
+            <a href="{% url 'admin_panel:drivers' %}" class="btn btn-outline-primary">Drivers</a>
+            <a href="{% url 'admin_panel:live_rides' %}" class="btn btn-primary active">Live Rides</a>
+            <a href="{% url 'admin_panel:revenue' %}" class="btn btn-outline-primary">Revenue</a>
+        </div>
+    </div>
+
+    <!-- Live Map Card -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4 class="card-title fw-bold text-dark mb-0">Active Rides Status</h4>
+                <span class="badge bg-success fs-6">{{ active_count }} Ride{{ active_count|pluralize }} In Progress</span>
+            </div>
+            
+            <div id="liveMap"></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const map = L.map('liveMap').setView([28.6139, 77.2090], 12);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+
+        const rides = {{ rides_data|safe }};
+        const bounds = [];
+
+        rides.forEach(ride => {
+            const pickupCoords = [ride.pickup.lat, ride.pickup.lng];
+            const dropCoords = [ride.drop.lat, ride.drop.lng];
+
+            // Render Pickup Green Circle
+            L.circleMarker(pickupCoords, {
+                radius: 8,
+                fillColor: "#198754",
+                color: "#fff",
+                weight: 2,
+                opacity: 1,
+                fillOpacity: 0.9
+            }).addTo(map).bindPopup(`
+                <strong>Ride #${ride.id} - Pickup</strong><br>
+                Rider: ${ride.rider}<br>
+                Address: ${ride.pickup.address}
+            `);
+
+            // Render Drop Red Circle
+            L.circleMarker(dropCoords, {
+                radius: 8,
+                fillColor: "#dc3545",
+                color: "#fff",
+                weight: 2,
+                opacity: 1,
+                fillOpacity: 0.9
+            }).addTo(map).bindPopup(`
+                <strong>Ride #${ride.id} - Destination</strong><br>
+                Driver: ${ride.driver}<br>
+                Address: ${ride.drop.address}
+            `);
+
+            // Draw polyline route connecting points
+            const polyline = L.polyline([pickupCoords, dropCoords], {
+                color: '#0d6efd',
+                weight: 4,
+                opacity: 0.7,
+                dashArray: '6, 8'
+            }).addTo(map);
+
+            polyline.bindPopup(`
+                <strong>Ride #${ride.id} (In Progress)</strong><br>
+                Rider: ${ride.rider}<br>
+                Driver: ${ride.driver}
+            `);
+
+            bounds.push(pickupCoords);
+            bounds.push(dropCoords);
+        });
+
+        if (bounds.length > 0) {
+            map.fitBounds(bounds, { padding: [50, 50] });
+        }
+    });
+</script>
+{% endblock %}

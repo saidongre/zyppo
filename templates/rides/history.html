@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+
+{% block title %}Ride History — Zyppo{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-1">Ride History</h2>
+            <p class="text-muted mb-0">Your past and active rides</p>
+        </div>
+        <a href="{% url 'rides:book' %}" class="btn btn-warning">Book New Ride</a>
+    </div>
+
+    {% if rides %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>#</th>
+                    <th>Route</th>
+                    <th>Driver</th>
+                    <th>Distance</th>
+                    <th>Fare</th>
+                    <th>Payment</th>
+                    <th>Status</th>
+                    <th>Date</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ride in rides %}
+                <tr>
+                    <td>{{ ride.pk }}</td>
+                    <td class="small">
+                        <div class="text-truncate" style="max-width:180px" title="{{ ride.pickup_address }}">
+                            📍 {{ ride.pickup_address }}
+                        </div>
+                        <div class="text-truncate text-muted" style="max-width:180px" title="{{ ride.drop_address }}">
+                            🏁 {{ ride.drop_address }}
+                        </div>
+                    </td>
+                    <td>{{ ride.driver.username|default:"—" }}</td>
+                    <td>{{ ride.distance_km }} km</td>
+                    <td>₹ {{ ride.fare_amount }}</td>
+                    <td>
+                        {% if ride.payment %}
+                            {% if ride.payment.is_paid %}
+                            <span class="badge bg-success">{{ ride.payment.get_method_display }}</span>
+                            {% else %}
+                            <a href="{% url 'payments:pay' ride.pk %}" class="badge bg-warning text-dark text-decoration-none">Pay</a>
+                            {% endif %}
+                        {% else %}
+                        <span class="text-muted">—</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="badge
+                            {% if ride.status == 'completed' %}bg-success
+                            {% elif ride.status == 'cancelled' %}bg-secondary
+                            {% elif ride.status == 'in_progress' %}bg-primary
+                            {% else %}bg-warning text-dark{% endif %}">
+                            {{ ride.get_status_display }}
+                        </span>
+                    </td>
+                    <td class="small text-muted">{{ ride.created_at|date:"M d, Y H:i" }}</td>
+                    <td>
+                        {% if ride.is_active %}
+                        <a href="{% url 'rides:track' ride.pk %}" class="btn btn-sm btn-outline-primary">Track</a>
+                        {% elif ride.status == 'completed' %}
+                        <div class="d-flex gap-1 flex-wrap">
+                            <a href="{% url 'rides:track' ride.pk %}" class="btn btn-sm btn-outline-secondary">View</a>
+                            <!-- View Receipt button for completed rides (Module 9) -->
+                            <a href="{% url 'payments:receipt' ride.pk %}" class="btn btn-sm btn-outline-dark">Receipt</a>
+                            {% if not ride.is_reviewed %}
+                            <a href="{% url 'reviews:submit' ride.pk %}" class="btn btn-sm btn-warning">Review</a>
+                            {% else %}
+                            <span class="badge bg-light text-dark border align-self-center">Reviewed</span>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+        <div class="display-4 mb-3">🚕</div>
+        <h4>No rides yet</h4>
+        <p class="text-muted">Book your first ride to get started.</p>
+        <a href="{% url 'rides:book' %}" class="btn btn-warning">Book a Ride</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

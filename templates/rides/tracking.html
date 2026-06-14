@@ -1,0 +1,259 @@
+{% extends 'maps/base_map.html' %}
+
+{% block title %}Track Ride #{{ ride.pk }} — Zyppo{% endblock %}
+
+{% block extra_css %}
+{{ block.super }}
+<style>
+    .tracking-status-bar {
+        position: absolute;
+        top: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 1000;
+        min-width: 320px;
+        max-width: 90%;
+        background-color: rgba(26, 26, 46, 0.95);
+        color: #fff;
+        border-bottom: 3px solid #ffc107;
+        border-radius: 12px;
+        backdrop-filter: blur(5px);
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+    }
+    .cancel-btn {
+        transition: all 0.3s ease;
+    }
+    .cancel-btn:hover {
+        background-color: #dc3545;
+        color: #fff;
+        border-color: #dc3545;
+        box-shadow: 0 4px 15px rgba(220, 53, 69, 0.3);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="map-layout position-relative">
+    <!-- Sidebar Details -->
+    <aside class="booking-sidebar tracking-sidebar">
+        <div class="sidebar-inner">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4 class="fw-bold text-dark mb-0">Ride #{{ ride.pk }}</h4>
+                <span id="rideBadge" class="badge 
+                    {% if ride.status == 'completed' %}bg-success
+                    {% elif ride.status == 'cancelled' %}bg-secondary
+                    {% elif ride.status == 'in_progress' %}bg-primary
+                    {% else %}bg-warning text-dark{% endif %}">
+                    {{ ride.get_status_display }}
+                </span>
+            </div>
+
+            <!-- Route Details -->
+            <div class="mb-3">
+                <label class="form-label fw-bold text-muted small text-uppercase mb-1">Pickup Address</label>
+                <p class="mb-0 text-dark small bg-light p-2.5 rounded-3">📍 {{ ride.pickup_address }}</p>
+            </div>
+            <div class="mb-4">
+                <label class="form-label fw-bold text-muted small text-uppercase mb-1">Destination Address</label>
+                <p class="mb-0 text-dark small bg-light p-2.5 rounded-3">🏁 {{ ride.drop_address }}</p>
+            </div>
+
+            <!-- Distance & Cost Estimates -->
+            <div class="card border-0 bg-light rounded-3 p-3 mb-4">
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted small">Ride Distance</span>
+                    <strong class="text-dark">{{ ride.distance_km }} km</strong>
+                </div>
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="text-muted small">Total Cost</span>
+                    <h5 class="fw-bold text-success mb-0">₹ {{ ride.fare_amount }}</h5>
+                </div>
+            </div>
+
+            <!-- Driver Card Details -->
+            <div class="mb-4" id="driverInfoCard">
+                <label class="form-label fw-bold text-muted small text-uppercase mb-2">Driver Details</label>
+                {% if ride.driver %}
+                <div class="card border-0 shadow-sm p-3 bg-white rounded-3">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <div class="bg-warning-subtle text-warning rounded-circle d-flex align-items-center justify-content-center" style="width: 42px; height: 42px; font-size: 1.25rem;">
+                            👨‍✈️
+                        </div>
+                        <div>
+                            <strong class="text-dark d-block">{{ ride.driver.username }}</strong>
+                            <span class="text-muted small">Assigned Driver</span>
+                        </div>
+                    </div>
+                    {% if driver_profile %}
+                    <div class="small border-top pt-2 mt-2 text-muted">
+                        🚗 {{ driver_profile.get_vehicle_type_display }} &bull; <strong class="text-dark font-monospace">{{ driver_profile.vehicle_plate }}</strong>
+                    </div>
+                    {% endif %}
+                </div>
+                {% else %}
+                <div class="alert alert-warning py-3 rounded-3 small mb-0 d-flex align-items-center gap-2">
+                    <div class="spinner-border spinner-border-sm text-warning" role="status"></div>
+                    Searching for available drivers...
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Tracking Status Message -->
+            <div id="liveStatus" class="small text-muted mb-4">
+                Initialising tracking system...
+            </div>
+
+            <!-- Invoice and Razorpay Integrations -->
+            {% if payment %}
+            <div class="mb-4">
+                <label class="form-label fw-bold text-muted small text-uppercase mb-2">Payment Details</label>
+                {% if payment.is_paid %}
+                <div class="alert alert-success border-0 shadow-sm py-2.5 small mb-0 rounded-3">
+                    🟢 Paid via {{ payment.get_method_display|upper }}
+                </div>
+                <a href="{% url 'payments:receipt' ride.pk %}" class="btn btn-outline-success btn-sm w-100 mt-2 rounded-3">
+                    📄 View Invoice / Receipt
+                </a>
+                {% else %}
+                <div class="alert alert-warning border-0 shadow-sm py-2.5 small mb-0 rounded-3">
+                    🔴 Payment Pending &bull; ₹ {{ payment.amount }}
+                </div>
+                <a href="{% url 'payments:pay' ride.pk %}" class="btn btn-warning btn-sm w-100 mt-2 fw-bold text-dark rounded-3">
+                    💳 Pay Online Now
+                </a>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            <!-- Actions Control Box -->
+            <div class="d-grid gap-2">
+                {% if ride.is_cancellable and user.id == ride.rider_id %}
+                <form id="cancelForm" method="POST" action="{% url 'rides:cancel' ride.pk %}" onsubmit="return confirm('Are you sure you want to cancel this ride?');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-danger cancel-btn btn-sm w-100 rounded-3">Cancel Ride</button>
+                </form>
+                {% endif %}
+                <a href="{% url 'rides:history' %}" class="btn btn-outline-secondary btn-sm w-100 rounded-3">Return to History</a>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Map with Overlay Status Bar -->
+    <div class="d-flex flex-column flex-grow-1 position-relative">
+        <div id="topStatusBar" class="tracking-status-bar py-3 px-4 shadow text-center">
+            <span id="statusBarMsg" class="fw-bold fs-6">⏳ Connecting to GPS network...</span>
+        </div>
+        <div id="map" class="map-container" role="region" aria-label="Live tracking map"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block map_js %}
+<script>
+    window.TRACKING_MAP_CONFIG = {
+        rideId: {{ ride.pk }},
+        isActive: {{ ride.is_active|yesno:"true,false" }},
+        statusApiUrl: "{% url 'rides:api_status' ride.pk %}",
+        pickup: { lat: {{ ride.pickup_lat }}, lng: {{ ride.pickup_lng }} },
+        drop: { lat: {{ ride.drop_lat }}, lng: {{ ride.drop_lng }} },
+        {% if driver_profile and driver_profile.current_lat %}
+        driver: { lat: {{ driver_profile.current_lat }}, lng: {{ driver_profile.current_lng }} },
+        {% else %}
+        driver: null,
+        {% endif %}
+    };
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const statusBarMsg = document.getElementById('statusBarMsg');
+        const pickupCoords = window.TRACKING_MAP_CONFIG.pickup;
+        const dropCoords = window.TRACKING_MAP_CONFIG.drop;
+        let currentStatus = "{{ ride.status }}";
+
+        // Calculate direct distance between coordinates using Haversine
+        function getHaversineDistanceKm(lat1, lon1, lat2, lon2) {
+            const R = 6371; // Earth radius in km
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                      Math.sin(dLon/2) * Math.sin(dLon/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return R * c;
+        }
+
+        function updateStatusBar(driverLat, driverLng) {
+            if (currentStatus === 'completed') {
+                statusBarMsg.innerHTML = "🎉 Trip Completed. Thank you for riding with Zyppo!";
+                return;
+            }
+            if (currentStatus === 'cancelled') {
+                statusBarMsg.innerHTML = "❌ This ride request has been cancelled.";
+                return;
+            }
+            if (!driverLat || !driverLng) {
+                statusBarMsg.innerHTML = "⏳ Searching for available drivers...";
+                return;
+            }
+
+            let targetLat, targetLng, prefix;
+            if (currentStatus === 'in_progress') {
+                targetLat = dropCoords.lat;
+                targetLng = dropCoords.lng;
+                prefix = "Heading to destination";
+            } else {
+                targetLat = pickupCoords.lat;
+                targetLng = pickupCoords.lng;
+                prefix = "Driver is on the way";
+            }
+
+            const distKm = getHaversineDistanceKm(driverLat, driverLng, targetLat, targetLng);
+            const formattedDist = distKm.toFixed(1);
+            const etaMins = Math.max(1, Math.round(distKm * 3) + 2); // 3 mins/km + buffer
+
+            statusBarMsg.innerHTML = `🚕 ${prefix} &bull; <strong>${formattedDist} km</strong> away &bull; ETA <strong>${etaMins} mins</strong>`;
+        }
+
+        // Handle live coordinate change event broadcasts
+        document.addEventListener('driver_coords_updated', function(e) {
+            updateStatusBar(e.detail.lat, e.detail.lng);
+        });
+
+        // Handle live status shifts
+        document.addEventListener('ride_status_updated', function(e) {
+            currentStatus = e.detail.status;
+            
+            // Update the badge
+            const rideBadge = document.getElementById('rideBadge');
+            if (rideBadge) {
+                rideBadge.textContent = e.detail.status_display;
+                rideBadge.className = 'badge ';
+                if (e.detail.status === 'completed') rideBadge.classList.add('bg-success');
+                else if (e.detail.status === 'cancelled') rideBadge.classList.add('bg-secondary');
+                else if (e.detail.status === 'in_progress') rideBadge.classList.add('bg-primary');
+                else rideBadge.classList.add('bg-warning', 'text-dark');
+            }
+
+            // Remove cancel form if no longer cancellable
+            const cancelForm = document.getElementById('cancelForm');
+            if (cancelForm && e.detail.status !== 'requested' && e.detail.status !== 'accepted') {
+                cancelForm.remove();
+            }
+
+            // Refresh status bar
+            if (window.TRACKING_MAP_CONFIG.driver) {
+                updateStatusBar(window.TRACKING_MAP_CONFIG.driver.lat, window.TRACKING_MAP_CONFIG.driver.lng);
+            } else {
+                updateStatusBar(null, null);
+            }
+        });
+
+        // Initialize status bar message
+        if (window.TRACKING_MAP_CONFIG.driver) {
+            updateStatusBar(window.TRACKING_MAP_CONFIG.driver.lat, window.TRACKING_MAP_CONFIG.driver.lng);
+        } else {
+            updateStatusBar(null, null);
+        }
+    });
+</script>
+<script src="/static/js/tracking-map.js"></script>
+{% endblock %}

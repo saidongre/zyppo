@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+
+{% block title %}Revenue Report — Admin Panel — Zyppo{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+    <!-- Header Navigation -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+        <div>
+            <h2 class="mb-1 text-dark fw-bold">Admin Panel</h2>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="{% url 'accounts:dashboard' %}" class="text-decoration-none">Dashboard</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Revenue</li>
+                </ol>
+            </nav>
+        </div>
+        <div class="btn-group">
+            <a href="{% url 'admin_panel:drivers' %}" class="btn btn-outline-primary">Drivers</a>
+            <a href="{% url 'admin_panel:live_rides' %}" class="btn btn-outline-primary">Live Rides</a>
+            <a href="{% url 'admin_panel:revenue' %}" class="btn btn-primary active">Revenue</a>
+        </div>
+    </div>
+
+    <!-- Filter Form & Revenue Card -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4">
+            <h4 class="card-title fw-bold text-dark mb-4">Revenue Report</h4>
+            
+            <form method="GET" action="{% url 'admin_panel:revenue' %}" class="row g-3 mb-4 align-items-end">
+                <div class="col-md-4">
+                    <label for="from_date" class="form-label small fw-bold text-muted text-uppercase">From Date</label>
+                    <input type="date" class="form-control" id="from_date" name="from_date" value="{{ from_date }}">
+                </div>
+                <div class="col-md-4">
+                    <label for="to_date" class="form-label small fw-bold text-muted text-uppercase">To Date</label>
+                    <input type="date" class="form-control" id="to_date" name="to_date" value="{{ to_date }}">
+                </div>
+                <div class="col-md-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary fw-bold px-4 flex-grow-1">Filter</button>
+                    <a href="{% url 'admin_panel:revenue' %}" class="btn btn-outline-secondary px-3">Reset</a>
+                </div>
+            </form>
+
+            <hr class="text-muted opacity-25 my-4">
+
+            {% if payments %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Ride ID</th>
+                            <th>Rider</th>
+                            <th>Driver</th>
+                            <th>Payment Method</th>
+                            <th>Date Paid</th>
+                            <th class="text-end">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for payment in payments %}
+                        <tr>
+                            <td><strong>Ride #{{ payment.ride.id }}</strong></td>
+                            <td>{{ payment.ride.rider.username }}</td>
+                            <td>{{ payment.ride.driver.username|default:"—" }}</td>
+                            <td>
+                                <span class="badge bg-success">{{ payment.get_method_display }}</span>
+                            </td>
+                            <td>{{ payment.paid_at|date:"M d, Y H:i" }}</td>
+                            <td class="text-end fw-bold text-dark">₹ {{ payment.amount }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot class="table-group-divider">
+                        <tr>
+                            <td colspan="5" class="text-start fw-bold fs-5 text-dark py-3">Grand Total</td>
+                            <td class="text-end fw-bold fs-5 text-success py-3">₹ {{ grand_total }}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <div class="display-6 text-muted mb-3">💰</div>
+                <h5 class="text-muted">No paid transactions found</h5>
+                <p class="text-muted small">Transactions matching the filter criteria will display here.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

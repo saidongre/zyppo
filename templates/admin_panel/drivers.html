@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Drivers — Admin Panel — Zyppo{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+    <!-- Header Navigation -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+        <div>
+            <h2 class="mb-1 text-dark fw-bold">Admin Panel</h2>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="{% url 'accounts:dashboard' %}" class="text-decoration-none">Dashboard</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Drivers</li>
+                </ol>
+            </nav>
+        </div>
+        <div class="btn-group">
+            <a href="{% url 'admin_panel:drivers' %}" class="btn btn-primary active">Drivers</a>
+            <a href="{% url 'admin_panel:live_rides' %}" class="btn btn-outline-primary">Live Rides</a>
+            <a href="{% url 'admin_panel:revenue' %}" class="btn btn-outline-primary">Revenue</a>
+        </div>
+    </div>
+
+    <!-- Drivers Table Card -->
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-4">
+            <h4 class="card-title fw-bold text-dark mb-4">Driver Accounts</h4>
+            
+            {% if drivers %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Driver</th>
+                            <th>Vehicle Type</th>
+                            <th>Plate Number</th>
+                            <th>License</th>
+                            <th>Availability</th>
+                            <th>Approval Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for driver in drivers %}
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="bg-light rounded-circle d-flex align-items-center justify-content-center text-secondary" style="width: 40px; height: 40px; font-size: 1.2rem;">
+                                        👤
+                                    </div>
+                                    <div>
+                                        <strong class="text-dark d-block">{{ driver.user.username }}</strong>
+                                        <span class="text-muted small">{{ driver.user.email }}</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>{{ driver.get_vehicle_type_display }}</td>
+                            <td><code class="text-dark font-monospace">{{ driver.vehicle_plate }}</code></td>
+                            <td><small class="text-muted">{{ driver.license_number }}</small></td>
+                            <td>
+                                {% if driver.is_available %}
+                                <span class="badge bg-success">Online</span>
+                                {% else %}
+                                <span class="badge bg-secondary">Offline</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if driver.is_approved %}
+                                <span class="badge bg-success">Approved</span>
+                                {% else %}
+                                <span class="badge bg-warning text-dark">Pending</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <form method="POST" action="{% url 'admin_panel:toggle_driver' driver.pk %}">
+                                    {% csrf_token %}
+                                    {% if driver.is_approved %}
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Suspend</button>
+                                    {% else %}
+                                    <button type="submit" class="btn btn-sm btn-success fw-bold">Approve</button>
+                                    {% endif %}
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <div class="display-6 text-muted mb-3">🚗</div>
+                <h5 class="text-muted">No drivers registered yet</h5>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

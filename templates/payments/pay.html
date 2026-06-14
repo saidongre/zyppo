@@ -1,0 +1,144 @@
+{% extends 'base.html' %}
+
+{% block title %}Pay for Ride #{{ ride.pk }} — TaxiBook{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+                    <h3 class="mb-1">Complete Payment</h3>
+                    <p class="text-muted mb-4">Ride #{{ ride.pk }}</p>
+
+                    <!-- Fare breakdown -->
+                    <div class="bg-light rounded p-3 mb-4">
+                        <div class="d-flex justify-content-between small mb-2">
+                            <span>Base fare</span>
+                            <span>₹ {{ breakdown.base_fare }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between small mb-2">
+                            <span>Distance ({{ breakdown.distance_km }} km × ₹{{ breakdown.per_km_rate }})</span>
+                            <span>₹ {{ breakdown.distance_charge }}</span>
+                        </div>
+                        <hr class="my-2">
+                        <div class="d-flex justify-content-between fw-bold">
+                            <span>Total</span>
+                            <span class="text-warning">₹ {{ breakdown.total }}</span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3 small text-muted">
+                        <div>📍 {{ ride.pickup_address|truncatechars:60 }}</div>
+                        <div>🏁 {{ ride.drop_address|truncatechars:60 }}</div>
+                    </div>
+
+                    <!-- Cash payment -->
+                    <form method="post" action="{% url 'payments:pay_initiate' ride.pk %}" class="mb-3">
+                        {% csrf_token %}
+                        <input type="hidden" name="method" value="cash">
+                        <button type="submit" class="btn btn-outline-dark w-100 py-2">
+                            💵 Pay with Cash
+                        </button>
+                    </form>
+
+                    <!-- Online payment via Razorpay -->
+                    {% if razorpay_enabled %}
+                    <button type="button" id="razorpayBtn" class="btn btn-warning w-100 py-2 fw-semibold">
+                        💳 Pay Online (Razorpay)
+                    </button>
+                    {% else %}
+                    <div class="alert alert-info small mb-0">
+                        Online payment unavailable — add <code>RAZORPAY_KEY_ID</code> and
+                        <code>RAZORPAY_KEY_SECRET</code> to your <code>.env</code> file to enable Razorpay sandbox.
+                    </div>
+                    {% endif %}
+
+                    <a href="{% url 'rides:track' ride.pk %}" class="btn btn-link w-100 mt-2 text-muted">
+                        ← Back to tracking
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if razorpay_enabled %}
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+(function () {
+    const btn = document.getElementById('razorpayBtn');
+    const csrfToken = '{{ csrf_token }}';
+    const verifyUrl = "{% url 'payments:verify' ride.pk %}";
+    const initiateUrl = "{% url 'payments:pay_initiate' ride.pk %}";
+
+    btn.addEventListener('click', async function () {
+        btn.disabled = true;
+        btn.textContent = 'Creating order…';
+
+        try {
+            const formData = new FormData();
+            formData.append('method', 'online');
+            formData.append('csrfmiddlewaretoken', csrfToken);
+
+            const response = await fetch(initiateUrl, {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                body: formData,
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || 'Order creation failed');
+
+            const options = {
+                key: data.key_id,
+                amount: data.amount,
+                currency: data.currency,
+                name: 'TaxiBook',
+                description: 'Ride #' + data.ride_id,
+                order_id: data.order_id,
+                handler: async function (response) {
+                    const verifyRes = await fetch(verifyUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': csrfToken,
+                        },
+                        body: JSON.stringify({
+                            razorpay_payment_id: response.razorpay_payment_id,
+                            razorpay_order_id: response.razorpay_order_id,
+                            razorpay_signature: response.razorpay_signature,
+                        }),
+                    });
+                    const result = await verifyRes.json();
+                    if (result.success) {
+                        window.location.href = result.redirect;
+                    } else {
+                        alert('Payment verification failed: ' + (result.error || 'Unknown error'));
+                    }
+                },
+                prefill: {
+                    name: '{{ request.user.get_full_name|default:request.user.username }}',
+                    email: '{{ request.user.email }}',
+                },
+                theme: { color: '#ffc107' },
+            };
+
+            const rzp = new Razorpay(options);
+            rzp.on('payment.failed', function (resp) {
+                alert('Payment failed: ' + resp.error.description);
+                btn.disabled = false;
+                btn.textContent = '💳 Pay Online (Razorpay)';
+            });
+            rzp.open();
+        } catch (err) {
+            alert(err.message);
+            btn.disabled = false;
+            btn.textContent = '💳 Pay Online (Razorpay)';
+        }
+    });
+})();
+</script>
+{% endif %}
+{% endblock %}

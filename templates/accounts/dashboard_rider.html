@@ -1,0 +1,142 @@
+{% extends 'base.html' %}
+
+{% block title %}Rider Dashboard — Zyppo{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+    <!-- Welcome Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+        <div>
+            <h2 class="mb-1 text-dark fw-bold">Rider Dashboard</h2>
+            <p class="text-muted mb-0">Welcome back, {{ user.get_full_name|default:user.username }}!</p>
+        </div>
+        <a href="{% url 'rides:book' %}" class="btn btn-warning py-2 px-4 fw-bold text-dark rounded-3 shadow-sm">
+            ⚡ Book a New Ride
+        </a>
+    </div>
+
+    <!-- Active Ride Banner -->
+    {% if active_ride %}
+    <div class="card border-0 shadow-sm bg-warning-subtle border-start border-warning border-3 mb-4 rounded-3">
+        <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+                <div>
+                    <h5 class="fw-bold text-dark mb-1">Active Ride Request #{{ active_ride.pk }}</h5>
+                    <p class="mb-3 text-muted small">Status: <span class="badge bg-warning text-dark">{{ active_ride.get_status_display }}</span></p>
+                    <div class="small text-dark mb-1">🟢 <strong>Pickup:</strong> {{ active_ride.pickup_address }}</div>
+                    <div class="small text-dark">🔴 <strong>Drop:</strong> {{ active_ride.drop_address }}</div>
+                </div>
+                <div class="text-end">
+                    <h4 class="fw-bold text-success mb-2">₹ {{ active_ride.fare_amount }}</h4>
+                    <a href="{% url 'rides:track' active_ride.pk %}" class="btn btn-warning fw-bold text-dark px-4 py-2 rounded-3 shadow-sm">
+                        🛰️ Track Live Ride
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="row g-4">
+        <!-- Main Sidebar Profile Info -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm p-4 rounded-4 text-center bg-white">
+                <div class="my-3">
+                    {% if user.profile_picture %}
+                        <img src="{{ user.profile_picture.url }}" class="rounded-circle img-thumbnail" alt="{{ user.username }}" style="width: 110px; height: 110px; object-fit: cover;">
+                    {% else %}
+                        <div class="rounded-circle bg-light d-flex align-items-center justify-content-center mx-auto text-secondary shadow-sm" style="width: 110px; height: 110px; font-size: 3rem;">
+                            🧑
+                        </div>
+                    {% endif %}
+                </div>
+                <h4 class="fw-bold text-dark mb-1">{{ user.username }}</h4>
+                <p class="text-muted small mb-3">Passenger Account</p>
+                
+                <hr class="text-muted opacity-25">
+                
+                <div class="text-start mt-3">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted small">Email:</span>
+                        <span class="fw-semibold text-dark small">{{ user.email|default:"Not set" }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-3">
+                        <span class="text-muted small">Phone:</span>
+                        <span class="fw-semibold text-dark small">{{ user.phone_number|default:"Not set" }}</span>
+                    </div>
+                </div>
+                <a href="{% url 'accounts:profile' %}" class="btn btn-outline-dark btn-sm w-100 rounded-3">Update Profile Info</a>
+            </div>
+        </div>
+
+        <!-- Recent Rides History -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm p-4 rounded-4 bg-white">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h4 class="fw-bold text-dark mb-0">Recent Trips</h4>
+                    <a href="{% url 'rides:history' %}" class="btn btn-link text-warning fw-semibold text-decoration-none p-0">View All History</a>
+                </div>
+
+                {% if past_rides %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Route</th>
+                                <th>Fare</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ride in past_rides %}
+                            <tr>
+                                <td class="small">
+                                    <div class="text-truncate text-dark" style="max-width:180px" title="{{ ride.pickup_address }}">
+                                        🟢 {{ ride.pickup_address }}
+                                    </div>
+                                    <div class="text-truncate text-muted" style="max-width:180px" title="{{ ride.drop_address }}">
+                                        🔴 {{ ride.drop_address }}
+                                    </div>
+                                </td>
+                                <td class="fw-bold text-dark">₹ {{ ride.fare_amount }}</td>
+                                <td>
+                                    <span class="badge {% if ride.status == 'completed' %}bg-success{% else %}bg-secondary{% endif %}">
+                                        {{ ride.get_status_display }}
+                                    </span>
+                                </td>
+                                <td class="small text-muted">{{ ride.created_at|date:"M d, Y" }}</td>
+                                <td class="text-end">
+                                    <div class="d-flex gap-1 justify-content-end flex-wrap">
+                                        {% if ride.status == 'completed' %}
+                                            <!-- View Receipt button for completed rides -->
+                                            <a href="{% url 'payments:receipt' ride.pk %}" class="btn btn-sm btn-outline-secondary rounded-3 px-2">Receipt</a>
+                                            <!-- Leave Review button — hidden if already reviewed -->
+                                            {% if not ride.is_reviewed %}
+                                            <a href="{% url 'reviews:submit' ride.pk %}" class="btn btn-sm btn-warning fw-bold text-dark rounded-3 px-2">Review</a>
+                                            {% else %}
+                                            <span class="badge bg-light text-dark border align-self-center">Reviewed</span>
+                                            {% endif %}
+                                        {% else %}
+                                            <span class="text-muted">—</span>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <div class="display-6 text-muted mb-3">🚕</div>
+                    <h5 class="text-muted">No past trips yet</h5>
+                    <p class="text-muted small">Your completed bookings will list here.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

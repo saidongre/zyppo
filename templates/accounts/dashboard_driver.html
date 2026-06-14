@@ -1,0 +1,202 @@
+{% extends 'base.html' %}
+
+{% block title %}Driver Dashboard — TaxiBook{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-1">Driver Dashboard</h2>
+            <p class="text-muted mb-0">{{ user.username }} — {{ profile.vehicle_type|title }} ({{ profile.vehicle_plate }})</p>
+        </div>
+        <span class="badge fs-6 {% if profile.is_available %}bg-success{% else %}bg-secondary{% endif %}">
+            {% if profile.is_available %}Available{% else %}On Trip / Offline{% endif %}
+        </span>
+    </div>
+
+    {% if active_ride %}
+    <!-- Active ride — live GPS broadcasting via WebSocket (Module 6) -->
+    <div class="alert alert-primary border-0 shadow-sm mb-4">
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+            <div>
+                <h5 class="mb-1">Active Ride #{{ active_ride.pk }}</h5>
+                <p class="mb-1 small">Rider: <strong>{{ active_ride.rider.username }}</strong></p>
+                <p class="mb-1 small text-muted">📍 {{ active_ride.pickup_address|truncatechars:50 }}</p>
+                <p class="mb-0 small text-muted">🏁 {{ active_ride.drop_address|truncatechars:50 }}</p>
+            </div>
+            <div class="text-end">
+                <span class="badge bg-primary">{{ active_ride.get_status_display }}</span>
+                <div class="mt-2">
+                    <a href="{% url 'rides:track' active_ride.pk %}" class="btn btn-sm btn-outline-primary">View on Map</a>
+                </div>
+            </div>
+        </div>
+        <hr class="my-2">
+        <div id="gpsStatus" class="small text-muted">Connecting GPS…</div>
+        <div class="small text-muted">Location: <span id="gpsCoords">—</span></div>
+    </div>
+    {% endif %}
+
+    <div class="row g-4">
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title">Availability</h5>
+                    <p class="text-muted small">
+                        Toggle availability to receive ride requests.
+                    </p>
+                    {% if not profile.is_approved %}
+                    <div class="alert alert-warning py-2 mb-3 small">
+                        ⚠️ Pending admin approval.
+                    </div>
+                    {% endif %}
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="availabilityToggle"
+                               {% if profile.is_available %}checked{% endif %}
+                               {% if not profile.is_approved %}disabled{% endif %}>
+                        <label class="form-check-label" for="availabilityToggle">
+                            Go Online (Accept Rides)
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title mb-3">Incoming Requests</h5>
+                    {% if not profile.is_approved %}
+                    <div class="alert alert-warning py-2 mb-0 small">
+                        ⚠️ Your registration is pending approval. You cannot receive ride requests yet.
+                    </div>
+                    {% elif active_ride %}
+                    <p class="text-muted mb-0 small">You have an active ride. Complete it before accepting new requests.</p>
+                    {% elif incoming_rides %}
+                    <div class="d-flex flex-column gap-3">
+                        {% for ride in incoming_rides %}
+                        <div class="border rounded p-3 bg-light">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div>
+                                    <strong class="text-dark">Ride #{{ ride.pk }}</strong>
+                                    <span class="text-muted small d-block">Rider: {{ ride.rider.username }}</span>
+                                </div>
+                                <span class="badge bg-warning text-dark">₹ {{ ride.fare_amount }}</span>
+                            </div>
+                            <div class="small text-muted mb-3">
+                                <div>📍 <strong>From:</strong> {{ ride.pickup_address }}</div>
+                                <div>🏁 <strong>To:</strong> {{ ride.drop_address }}</div>
+                                <div>📏 <strong>Distance:</strong> {{ ride.distance_km }} km</div>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <form method="POST" action="{% url 'rides:accept' ride.pk %}" class="flex-grow-1">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-success w-100 fw-bold">Accept</button>
+                                </form>
+                                <form method="POST" action="{% url 'rides:reject' ride.pk %}" class="flex-grow-1">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-outline-danger w-100">Reject</button>
+                                </form>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-muted mb-0 small">No pending ride requests at the moment.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title">Vehicle & Location</h5>
+                    <div class="row">
+                        <div class="col-md-3">
+                            <strong>License</strong><br>
+                            <span class="text-muted">{{ profile.license_number }}</span>
+                        </div>
+                        <div class="col-md-3">
+                            <strong>Vehicle</strong><br>
+                            <span class="text-muted">{{ profile.get_vehicle_type_display }}</span>
+                        </div>
+                        <div class="col-md-3">
+                            <strong>Plate</strong><br>
+                            <span class="text-muted">{{ profile.vehicle_plate }}</span>
+                        </div>
+                        <div class="col-md-3">
+                            <strong>GPS</strong><br>
+                            <span class="text-muted" id="profileGps">
+                                {% if profile.current_lat %}
+                                    {{ profile.current_lat }}, {{ profile.current_lng }}
+                                {% else %}
+                                    Waiting for GPS…
+                                {% endif %}
+                            </span>
+                        </div>
+                    </div>
+                    <a href="{% url 'accounts:profile' %}" class="btn btn-sm btn-outline-dark mt-3">Edit Details</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if active_ride %}
+<script>
+    window.DRIVER_GPS_CONFIG = { rideId: {{ active_ride.pk }} };
+</script>
+<script src="/static/js/driver-gps.js"></script>
+{% endif %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const toggleInput = document.getElementById('availabilityToggle');
+        if (toggleInput) {
+            toggleInput.addEventListener('change', function() {
+                toggleInput.disabled = true;
+                
+                fetch("{% url 'drivers:toggle_availability' %}", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    }
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    toggleInput.disabled = false;
+                    if (data.success) {
+                        const statusBadge = document.querySelector('.d-flex.justify-content-between .badge');
+                        if (statusBadge) {
+                            if (data.is_available) {
+                                statusBadge.className = 'badge fs-6 bg-success';
+                                statusBadge.textContent = 'Available';
+                            } else {
+                                statusBadge.className = 'badge fs-6 bg-secondary';
+                                statusBadge.textContent = 'On Trip / Offline';
+                            }
+                        }
+                    } else {
+                        toggleInput.checked = !toggleInput.checked;
+                        alert(data.error || 'An error occurred.');
+                    }
+                })
+                .catch(err => {
+                    toggleInput.disabled = false;
+                    toggleInput.checked = !toggleInput.checked;
+                    console.error(err);
+                    alert('Failed to toggle availability. Please try again.');
+                });
+            });
+        }
+    });
+</script>
+{% endblock %}

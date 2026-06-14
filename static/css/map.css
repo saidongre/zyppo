@@ -1,0 +1,61 @@
+/* Map layout — full-height map with optional sidebar */
+
+.map-page {
+    min-height: calc(100vh - 56px);
+}
+
+.map-layout {
+    display: flex;
+    height: calc(100vh - 56px);
+    position: relative;
+}
+
+.map-container {
+    flex: 1;
+    min-height: 400px;
+    z-index: 1;
+}
+
+/* Booking sidebar */
+.booking-sidebar {
+    width: 340px;
+    max-width: 100%;
+    background: #fff;
+    border-right: 1px solid #dee2e6;
+    overflow-y: auto;
+    z-index: 2;
+    box-shadow: 2px 0 8px rgba(0, 0, 0, 0.08);
+}
+
+.sidebar-inner {
+    padding: 1.25rem;
+}
+
+/* Custom marker colours */
+.pickup-marker { filter: hue-rotate(90deg); }
+.drop-marker { filter: hue-rotate(-30deg) saturate(2); }
+
+/* Driver marker popup */
+.driver-popup .vehicle-type {
+    text-transform: capitalize;
+}
+
+/* Responsive: sidebar stacks above map on small screens */
+@media (max-width: 768px) {
+    .map-layout {
+        flex-direction: column;
+        height: auto;
+    }
+
+    .booking-sidebar {
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid #dee2e6;
+        max-height: 45vh;
+    }
+
+    .map-container {
+        height: 55vh;
+        min-height: 300px;
+    }
+}
